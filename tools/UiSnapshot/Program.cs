@@ -170,6 +170,9 @@ string? dxfMappingDialog = null;     // brief DFR38-1: the Layer Mapping dialog 
 string? dxfMappingTech = null, dxfMappingMap = null;
 bool gltfExportDialog = false;                                   // File > Export > glTF
 string? hznExportDialog = null, hznInto = null, hznName = null;   // HZN-4: File > Export > Hertzon Project
+string? lineCalc = null, lineCalcSet = null; bool lineCalcSynthesize = false;   // Tools > Line Calculator, by LineCalcPart
+string? lineCalcUnits = null;        // the LayoutUnit its lengths open in
+string? lineCalcTech = null;         // the .ctech it opens on
 string? pluginInstanceMenu = null;   // brief S2L-1: the instance menu's plugin rows in one of four states
 bool unsavedSetupDialog = false;     // the question New 3D View from Layout asks of an EM setup with unsaved edits
 bool settingsGeneral = false;
@@ -185,6 +188,7 @@ string? planarRunCem = null;        // brief-pms-6: --clay with a .cem RUN, its 
 string? place = null;
 string? cdd = null, output = null, view = "canvas", results = null, fc = "2", iq = null, tuning = null, clay = null, cem = null;
 string? chainFile = null, chainBlocksPng = null, chainTab = null;
+string? lineSolverKind = null;
 double chainScroll = 0;
 // brief-dfr32-3 — a .c3d's setup cards beside its Properties panel: --delete-fields runs a card's Delete Saved Fields (into a
 // scratch folder, never the Trash) and --c3d-row selects an Object Tree row (a field plot) for the panel.
@@ -299,6 +303,7 @@ for (int i = 0; i < args.Length; i++)
         case "--chain-tab" when i + 1 < args.Length: chainTab = args[++i]; break;
         case "--chain-scroll" when i + 1 < args.Length: chainScroll = double.Parse(args[++i], System.Globalization.CultureInfo.InvariantCulture); break;
         case "--snp" when i + 1 < args.Length: snp = Path.GetFullPath(args[++i]); break;
+        case "--line-solver" when i + 1 < args.Length: lineSolverKind = args[++i]; break;
         case "--filter" when i + 1 < args.Length: filterForm = args[++i]; break;
         case "--filter-spec" when i + 1 < args.Length: filterSpec = args[++i]; break;
         case "--filter-search": filterSearch = true; break;
@@ -363,6 +368,11 @@ for (int i = 0; i < args.Length; i++)
         case "--dxf-mapping-tech" when i + 1 < args.Length: dxfMappingTech = args[++i]; break;
         case "--dxf-mapping-map" when i + 1 < args.Length: dxfMappingMap = args[++i]; break;
         case "--unsaved-setup-dialog": unsavedSetupDialog = true; break;
+        case "--line-calc" when i + 1 < args.Length: lineCalc = args[++i]; break;
+        case "--line-calc-set" when i + 1 < args.Length: lineCalcSet = args[++i]; break;
+        case "--line-calc-synthesize": lineCalcSynthesize = true; break;
+        case "--line-calc-units" when i + 1 < args.Length: lineCalcUnits = args[++i]; break;
+        case "--line-calc-tech" when i + 1 < args.Length: lineCalcTech = Path.GetFullPath(args[++i]); break;
         case "--plugin-instance-menu" when i + 1 < args.Length: pluginInstanceMenu = args[++i]; break;
         case "--gltf-export-dialog": gltfExportDialog = true; break;
         case "--hzn-export-dialog" when i + 1 < args.Length: hznExportDialog = Path.GetFullPath(args[++i]); break;
@@ -956,7 +966,7 @@ if (netsPanel is not null && output is not null)
     return ShowSeededNetsPanel(netsPanel, output, sizeGiven ? width : 320, sizeGiven ? height : 460);
 }
 bool vendorMode = placeInstance3d is not null || projectTree is not null || palette is not null || schematic is not null || archive is not null || manageLibraries is not null || addVendorLibrary is not null || exportToLibrary is not null || importSchematic is not null || gdsfactory is not null || csym is not null || repointQuestion is not null;
-if ((cdd is null && c3dSetups is null && c3dLook is null && !wbondWire && hznOpen is null && c3dSetupPanel is null && signal.Count == 0 && chainFile is null && snp is null && filterForm is null && !standalone && tuning is null && optimizer is null && yieldCsch is null && clay is null && cem is null && ctech is null && cmc is null && image is null && exportData is null && !vendorMode) || output is null || view is not ("canvas" or "inspector" or "display" or "display-properties" or "control-inspector"))
+if ((cdd is null && c3dSetups is null && c3dLook is null && !wbondWire && hznOpen is null && c3dSetupPanel is null && signal.Count == 0 && chainFile is null && snp is null && lineSolverKind is null && filterForm is null && lineCalc is null && !standalone && tuning is null && optimizer is null && yieldCsch is null && clay is null && cem is null && ctech is null && cmc is null && image is null && exportData is null && !vendorMode) || output is null || view is not ("canvas" or "inspector" or "display" or "display-properties" or "control-inspector"))
 {
     Console.Error.WriteLine("usage: UiSnapshot <file.cdd> -o <out.png> [--view canvas|inspector|display|display-properties] [--plot n] [--size WxH] "
                           + "[--results <dir>] [--click x,y] [--drag x0,y0:x1,y1] [--key <Key>] [--shot <png>] ...\n"
@@ -1774,6 +1784,41 @@ else if (filterForm is not null)
     }
     designer.RefreshPlacement();
     Console.WriteLine(designer.Status);
+}
+else if (lineSolverKind is not null)
+{
+    var kind = Enum.TryParse<CircuitRF.Design.Layout.Em.LineSolver.LineStructureKind>(lineSolverKind, true, out var parsed)
+        ? parsed
+        : CircuitRF.Design.Layout.Em.LineSolver.LineStructureKind.CoatedMicrostrip;
+    var vm = new CircuitRF.Ui.LineSolver.LineFieldSolverViewModel(technology: null, initialKind: kind);
+    if (previewTab > 0) vm.ShowMesh = true;
+    if (dark && Application.Current is { } lineApp) lineApp.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
+    host = new CircuitRF.Ui.Views.LineSolver.LineFieldSolverWindow { DataContext = vm };
+    if (sizeGiven) { host.Width = width; host.Height = height; }
+    host.Show();
+    Console.WriteLine($"LineFieldSolver {kind}: {vm.PrimaryZLabel}={vm.PrimaryZValue}, Eeff={vm.EeffValue}, Loss={vm.Loss10GHzValue}");
+}
+else if (lineCalc is not null)
+{
+    // --line-calc Coplanar --line-calc-set "Z0=900" --line-calc-synthesize
+    var calc = new CircuitRF.Ui.LineCalc.LineCalcViewModel(
+        lineCalcTech is null ? null : CircuitRF.Design.Layout.TechPersistence.LoadFromFile(lineCalcTech), lineCalcUnits is null ? null : Enum.Parse<CircuitRF.Design.Layout.LayoutUnit>(lineCalcUnits, true));
+    calc.Element = calc.Elements.Single(e => e.Part.ToString().Equals(lineCalc, StringComparison.OrdinalIgnoreCase));
+    foreach (var item in (lineCalcSet ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+    {
+        var kv = item.Split('=', 2);
+        calc[kv[0]].Text = kv[1];
+    }
+    host = new CircuitRF.Ui.Views.LineCalc.LineCalcWindow { DataContext = calc };
+    if (sizeGiven) { host.Width = width; host.Height = height; }
+    host.Show();
+    if (lineCalcSynthesize)
+    {
+        var synthesis = calc.SynthesizeCommand.ExecuteAsync(null);
+        while (!synthesis.IsCompleted) { Pump(); Thread.Sleep(10); }
+    }
+    while (!calc.Settled.IsCompleted) { Pump(); Thread.Sleep(10); }
+    Pump();
 }
 else if (snp is not null)
 {

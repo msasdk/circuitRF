@@ -11081,6 +11081,17 @@ public partial class WorkspaceViewModel : ViewModelBase, ITreeActions, IHierarch
                                                           () => _lastActiveSchematicDoc?.ActiveViewModel);
 
     /// <summary>
+    /// Tools ▸ Line Calculator: a line's dimensions to its impedance and phase, and back, on a substrate typed in the window.
+    /// Opens on the active layout's technology, else the workspace's: its board and its length unit. Without one, and for the
+    /// frequency, the preferred units. Needs no workspace; opens unowned and cascaded as the standalone Match Designer does.
+    /// </summary>
+    [RelayCommand]
+    private void NewLineCalc() => Views.LineCalc.LineCalcWindow.ShowStandalone(
+        ResolveOwner(null),
+        (ResolveActiveDocumentForCommands() as LayoutDocument)?.ActiveViewModel?.Technology ?? ResolveTechFor(techRef: null, clayPath: null).Tech,
+        PreferredUnits.Length, PreferredUnits.Frequency);
+
+    /// <summary>
     /// Tools ▸ Signal Designer: the Designer on no MOD_Source, to design a signal — or read an I/Q file — preview it and
     /// export it. Needs no workspace; opens unowned and cascaded as the standalone Match Designer does.
     /// </summary>
@@ -11093,6 +11104,15 @@ public partial class WorkspaceViewModel : ViewModelBase, ITreeActions, IHierarch
     /// </summary>
     [RelayCommand]
     private void NewSParameterViewer() => Views.SParameters.SParameterViewerWindow.ShowStandalone(ResolveOwner(null));
+
+    /// <summary>
+    /// Tools ▸ Line Field Solver…: standalone 2D BEM PCB transmission-line cross-section solver.
+    /// Needs no workspace; automatically imports stackup presets from the workspace's technology when open.
+    /// </summary>
+    [RelayCommand]
+    private void NewLineFieldSolver() => Views.LineSolver.LineFieldSolverWindow.ShowStandalone(
+        MicrostripSubstrateInjection.ResolveWorkspaceTechnology(CurrentWorkspaceRoot), ResolveOwner(null),
+        () => _lastActiveSchematicDoc?.ActiveViewModel);
 
     /// <summary>Tools ▸ RF Chain Budget: an empty chain, in a window of its own. Needs no workspace until it is
     /// transferred to a schematic.</summary>

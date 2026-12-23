@@ -95,6 +95,20 @@ It prints every row's height, its text's top and centre line, and the same for e
 A row taller than a plain one, or a control whose centre is off its text's, reads straight off that output.
 Default size 700x260.
 
+**Line Field Solver** opens on one structure, by its `LineStructureKind` name. The window solves as it opens:
+
+```bash
+dotnet run --project tools/UiSnapshot -- --line-solver CoatedMicrostrip -o out.png
+```
+
+**Line Calculator** opens on one part, by its `LineCalcPart` name; `--line-calc-set` types into boxes by key,
+`--line-calc-units Mil` opens its lengths in that unit, `--line-calc-tech <file.ctech>` opens it on that board, and
+`--line-calc-synthesize` presses Synthesize:
+
+```bash
+dotnet run --project tools/UiSnapshot -- --line-calc CoupledMicrostrip --line-calc-set "C=6;H=0.8" --line-calc-synthesize -o out.png
+```
+
 **The LC Filter Designer** opens as Synthesise… opens it, on a default Filter block, at one form:
 
 ```
